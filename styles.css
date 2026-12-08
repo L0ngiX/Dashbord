@@ -703,3 +703,177 @@ body { overflow-x: hidden; }
   .page.active { animation:none; }
   *, *::before, *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; }
 }
+
+/* ===== Round 2: smoother motion, clear tabs, readable charts, visible controls, mobile ===== */
+
+/* Animatable donut segments (registered custom properties interpolate in modern browsers). */
+@property --done { syntax:'<percentage>'; inherits:true; initial-value:0%; }
+@property --prog { syntax:'<percentage>'; inherits:true; initial-value:0%; }
+
+:root, :root[data-theme="light"] {
+  --ring-track:#e3e3e7; --c-done:#b4232d; --c-progress:#e46a73; --c-todo:#c3c4ca;
+  --ctrl-bg:#ffffff; --ctrl-border:#c4c5cb; --ctrl-hover:#fbeaec;
+}
+:root[data-theme="dark"] {
+  --ring-track:#3c3d45; --c-done:#dc4350; --c-progress:#f58a91; --c-todo:#5d5e67;
+  --ctrl-bg:#26272d; --ctrl-border:#5a5b64; --ctrl-hover:#3a2026;
+}
+
+/* Smooth theme switch: colours cross-fade instead of snapping. */
+body, .panel, .sidebar, .tab, .btn, .small-action, .icon-button, .theme-toggle,
+.museum-fact, .document-card, .system-card, .building-issue-card, .issue-card, .team-card {
+  transition: background-color .35s ease, border-color .35s ease, color .35s ease, box-shadow .3s ease, transform .25s ease;
+}
+
+/* Tabs: visible on every screen, sticky, with an animated underline for the active section. */
+.page-tabs {
+  display:flex; gap:4px; position:sticky; top:0; z-index:20;
+  margin:0 -4px 22px; padding:8px 4px;
+  overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain;
+  background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+}
+.page-tabs::-webkit-scrollbar { display:none; }
+.page-tabs .tab {
+  position:relative; flex:0 0 auto; min-height:44px; padding:10px 16px;
+  border:0; border-radius:10px; background:transparent; color:var(--muted);
+  font-size:13px; font-weight:700; white-space:nowrap;
+  transition:color .2s ease, background-color .2s ease;
+}
+.page-tabs .tab::after {
+  content:""; position:absolute; left:14px; right:14px; bottom:4px; height:3px; border-radius:3px;
+  background:var(--red-mid); transform:scaleX(0); transform-origin:center;
+  transition:transform .3s cubic-bezier(.2,.75,.25,1);
+}
+.page-tabs .tab:hover { color:var(--text); background:color-mix(in srgb, var(--red-mid) 8%, transparent); }
+.page-tabs .tab.active { color:var(--red-dark); background:transparent; border-color:transparent; }
+:root[data-theme="dark"] .page-tabs .tab.active { color:#ff9aa1; }
+.page-tabs .tab.active::after { transform:scaleX(1); }
+
+/* Page content rises in with a soft stagger. */
+.page.active > * { animation:riseIn .45s cubic-bezier(.2,.75,.25,1) both; }
+.page.active > *:nth-child(2) { animation-delay:.04s; }
+.page.active > *:nth-child(3) { animation-delay:.08s; }
+.page.active > *:nth-child(n+4) { animation-delay:.12s; }
+@keyframes riseIn { from { opacity:0; transform:translate3d(0,10px,0); } to { opacity:1; transform:none; } }
+
+/* Hover feedback on cards so interactive surfaces read as clickable. */
+.museum-fact:hover, .document-card:hover, .system-card:hover, .building-issue-card:hover, .issue-card:hover {
+  transform:translateY(-2px); box-shadow:0 12px 26px rgba(36,22,23,.10); border-color:color-mix(in srgb, var(--red-mid) 35%, var(--border));
+}
+
+/* Donut: larger, thicker ring, smooth segment animation, legend with percentages. */
+.task-donut-wrap { gap:26px; }
+.task-donut {
+  width:172px; height:172px; min-width:172px;
+  background:conic-gradient(
+    var(--c-done) 0 var(--done),
+    var(--c-progress) var(--done) calc(var(--done) + var(--prog)),
+    var(--c-todo) calc(var(--done) + var(--prog)) 100%);
+  transition:--done .75s cubic-bezier(.2,.75,.25,1), --prog .75s cubic-bezier(.2,.75,.25,1);
+  box-shadow:0 12px 30px color-mix(in srgb, var(--c-done) 16%, transparent);
+}
+.task-donut:before { inset:24px; background:var(--panel); }
+.donut-hole strong { font-size:34px; line-height:1; }
+.donut-hole span { font-size:11px; color:var(--muted); margin-top:4px; }
+.legend { gap:12px; }
+.legend > div { grid-template-columns:12px minmax(0,1fr) auto 40px; font-size:12px; color:var(--text); }
+.legend > div span { color:var(--muted); }
+.legend > div b { font-size:15px; font-family:Manrope,sans-serif; grid-column:auto; }
+.legend > div small { color:var(--muted); font-size:11px; text-align:right; }
+.legend i { width:12px; height:12px; border-radius:4px; }
+.swatch-done { background:var(--c-done); }
+.swatch-progress { background:var(--c-progress); }
+.swatch-todo { background:var(--c-todo); }
+.mini-label { font-size:11px; }
+.mini-stats b { font-size:22px; }
+
+/* Team rings: visible grey track in both themes, gentle hover. */
+.team-ring { width:92px; height:92px; transition:transform .3s ease; box-shadow:0 6px 16px rgba(0,0,0,.08); }
+.team-card:hover .team-ring { transform:scale(1.05); }
+.team-ring-hole { background:var(--panel-2); }
+.team-ring-hole strong { font-size:18px; }
+.team-ring-hole span { font-size:10px; }
+.team-name { font-size:12px; font-weight:700; color:var(--text); }
+.team-meta, .team-points { font-size:10px; }
+.team-points { font-weight:800; }
+.contribution-list { max-height:80px; }
+.contribution-chip { font-size:10px; padding:4px 6px; border-radius:6px; }
+.contribution-chip i { width:9px; height:9px; }
+
+/* Controls: larger hit areas, visible borders and clear hover/focus states. */
+.btn { min-height:40px; font-size:13px; border-radius:11px; }
+.btn-small { min-height:36px; font-size:12px; padding:8px 14px; }
+.btn-outline { border:1px solid var(--ctrl-border); background:var(--ctrl-bg); }
+.btn-outline:hover { background:var(--ctrl-hover); border-color:var(--red-mid); color:var(--red-dark); }
+:root[data-theme="dark"] .btn-outline:hover { color:#ff9aa1; }
+.small-action { width:34px; height:34px; min-width:34px; border-radius:9px; font-size:15px; border:1px solid var(--ctrl-border); background:var(--ctrl-bg); color:var(--text); }
+.small-action:hover { background:var(--ctrl-hover); border-color:var(--red-mid); color:var(--red-dark); }
+.small-action.danger:hover { background:color-mix(in srgb, var(--danger) 12%, var(--ctrl-bg)); border-color:var(--danger); color:var(--danger); }
+.team-card-actions { gap:6px; }
+.team-card-actions .small-action { width:32px; height:32px; }
+.row-actions { gap:6px; }
+.icon-button, .theme-toggle { width:40px; height:40px; border:1px solid var(--ctrl-border); background:var(--ctrl-bg); color:var(--text); font-size:16px; }
+.icon-button:hover, .theme-toggle:hover { border-color:var(--red-mid); color:var(--red-dark); background:var(--ctrl-hover); }
+.text-button { min-height:36px; padding:8px 6px; font-size:12px; color:var(--red-dark); }
+:root[data-theme="dark"] .text-button { color:#ff9aa1; }
+.member-filter-tab { min-height:34px; padding:7px 12px; font-size:12px; }
+.member-role-filters { padding:4px; }
+.member-team-filter span { font-size:11px; }
+.member-team-filter select, .form-field input, .form-field select, .form-field textarea, .preview-control select {
+  min-height:42px; font-size:13px; border:1px solid var(--ctrl-border);
+}
+.count-pill, .status-tag, .task-status, .role-pill, .priority, .severity-tag, .building-issue-state, .condition-pill { font-size:11px; }
+th { font-size:11px; }
+td { font-size:12px; }
+.eyebrow { font-size:10px; }
+.hint, .panel-footer { font-size:11px; }
+
+/* Mobile: thumb-sized controls, no nested scroll traps, readable text, full-width dialogs. */
+@media (max-width:760px) {
+  .page-tabs { margin:0 -14px 18px; padding:8px 14px; }
+  .page-tabs .tab { min-height:44px; font-size:14px; padding:10px 16px; }
+  .topbar h1 { font-size:26px; }
+  .eyebrow { font-size:11px; }
+  .theme-toggle, .icon-button { width:44px; height:44px; }
+  .btn { min-height:44px; font-size:14px; }
+  .btn-small { min-height:40px; }
+  .small-action { width:40px; height:40px; min-width:40px; font-size:16px; }
+  .team-card-actions .small-action { width:40px; height:40px; }
+  .page-intro .btn, .panel-heading > .btn { width:100%; }
+  .panel-heading { flex-wrap:wrap; }
+  .members-panel, .activity-panel, .tasks-panel { height:auto; max-height:none; overflow:visible; }
+  .members-list-scroll, .tasks-table-scroll, .activity-list, .issue-list-scroll, .building-issue-list {
+    max-height:none; overflow:visible; padding:0;
+  }
+  .team-circles { padding-bottom:12px; }
+  .team-card { flex-basis:158px; min-width:158px; }
+  .team-ring { width:96px; height:96px; }
+  .task-donut-wrap { gap:18px; }
+  .task-donut { width:148px; height:148px; min-width:148px; }
+  .task-donut:before { inset:21px; }
+  .legend > div { font-size:13px; }
+  .plan-drawing { overflow-x:auto; }
+  .plan-drawing svg { min-width:540px; }
+  .member-team-filter select, .form-field input, .form-field select, .form-field textarea, .preview-control select {
+    font-size:16px; /* prevents iOS zoom on focus */
+  }
+  .editor-dialog { width:calc(100vw - 20px); max-height:90vh; border-radius:16px; }
+  .editor-dialog form { padding:18px; }
+  .dialog-actions { flex-direction:column-reverse; }
+  .dialog-actions .btn { width:100%; }
+  .toast { left:12px; right:12px; bottom:12px; max-width:none; }
+  .footer { flex-direction:column; gap:6px; padding-bottom:18px; }
+  .museum-gallery figcaption { font-size:11px; padding-top:26px; }
+  .museum-hero-copy .hero-link { width:100%; justify-content:center; }
+}
+@media (max-width:420px) {
+  .task-donut-wrap { align-items:center; flex-direction:column; }
+  .legend { width:100%; grid-template-columns:1fr; }
+  .team-card { flex-basis:146px; min-width:146px; }
+  .page-tabs .tab { padding:10px 13px; }
+}
+
+/* Touch devices: remove the 300 ms tap delay and the grey flash on taps. */
+button, a, select, input, textarea { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }

@@ -434,11 +434,16 @@ function renderTaskKpi() {
   const inProgress=state.tasks.filter(t=>t.status==='In Progress').length;
   const todo=state.tasks.filter(t=>t.status==='To Do').length;
   const total=state.tasks.length;
-  const d=total?done/total*100:0, p=total?inProgress/total*100:0;
-  $('#task-donut').style.background=`conic-gradient(#c62f3b 0 ${d}%, #e46a73 ${d}% ${d+p}%, #d9d9dd ${d+p}% 100%)`;
+  const pct = n => total ? Math.round(n / total * 100) : 0;
+  const d = total ? done / total * 100 : 0, p = total ? inProgress / total * 100 : 0;
+  // Segment sizes are passed as CSS custom properties, so the donut animates smoothly via @property.
+  const donut = $('#task-donut');
+  donut.style.setProperty('--done', `${d}%`);
+  donut.style.setProperty('--prog', `${p}%`);
+  donut.setAttribute('aria-label', `Выполнено ${done}, в работе ${inProgress}, не начато ${todo}, всего ${total}`);
   $('#task-total').textContent=total;
   $('#done-count').textContent=done; $('#progress-count').textContent=inProgress; $('#todo-count').textContent=todo;
-  $('#task-legend').innerHTML=`<div><i style="background:#c62f3b"></i><span>Выполнено</span><b>${done}</b></div><div><i style="background:#e46a73"></i><span>В процессе</span><b>${inProgress}</b></div><div><i style="background:#d9d9dd"></i><span>Не начато</span><b>${todo}</b></div>`;
+  $('#task-legend').innerHTML=`<div><i class="swatch-done"></i><span>Выполнено</span><b>${done}</b><small>${pct(done)}%</small></div><div><i class="swatch-progress"></i><span>В работе</span><b>${inProgress}</b><small>${pct(inProgress)}%</small></div><div><i class="swatch-todo"></i><span>Не начато</span><b>${todo}</b><small>${pct(todo)}%</small></div>`;
 }
 function renderTeams() {
   $('#team-circles').innerHTML=state.teams.map(team=>{
@@ -454,8 +459,8 @@ function renderTeams() {
     const slices=contributions.map((c,i)=>{
       const start=cursor, end=cursor+ringWeights[i]/weightSum*100;
       const filledEnd=start+(end-start)*c.ratio; cursor=end;
-      return `${c.color} ${start}% ${filledEnd}%, #d9d9dd ${filledEnd}% ${end}%`;
-    }).join(', ') || '#d9d9dd 0 100%';
+      return `${c.color} ${start}% ${filledEnd}%, var(--ring-track) ${filledEnd}% ${end}%`;
+    }).join(', ') || 'var(--ring-track) 0 100%';
     const legend=contributions.length?contributions.map(c=>`<span class="contribution-chip" title="${safe(c.member.name)}: ${formatPoints(c.done)} из ${formatPoints(c.total)} баллов"><i style="background:${c.color}"></i>${safe(c.member.name.split(' ')[0])} <b>${formatPoints(c.done)}/${formatPoints(c.total)}</b></span>`).join(''):'<span class="muted tiny">Участников пока нет</span>';
     return `<article class="team-card" style="--team-color:${team.color}"><button class="team-card-main" data-team-details="${safe(team.id)}" title="Показать вклад участников"><div class="team-ring" style="background:conic-gradient(${slices})"><div class="team-ring-hole"><strong>${s.percent}%</strong><span>${formatPoints(s.earnedPoints)}/${formatPoints(s.assignedPoints)} б.</span></div></div><b class="team-name">${safe(team.name)}</b><span class="team-meta">${people.length} участников · ${s.tasks.length} задач</span><span class="team-points">${formatPoints(s.earnedPoints)} / ${formatPoints(s.assignedPoints)} баллов</span><div class="contribution-list">${legend}</div></button><div class="team-card-actions"><button class="small-action" data-edit="team" data-id="${safe(team.id)}" title="Изменить группу">✎</button><button class="small-action danger" data-delete="team" data-id="${safe(team.id)}" title="Удалить группу">×</button></div></article>`;
   }).join('') || '<div class="empty-state">Добавьте первую подгруппу, чтобы увидеть статистику.</div>';
